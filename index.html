@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ahmed Samir — Montage Editor</title>
+<meta name="description" content="Ahmed Samir, montage editor in Cairo. News reports, packages and social reels, cut to the voice.">
+<meta name="theme-color" content="#050506">
+<meta property="og:title" content="Ahmed Samir — Montage Editor">
+<meta property="og:description" content="News reports, reels and promos, cut to the voice. Cairo, Egypt.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050506'/%3E%3Crect x='16' y='16' width='32' height='32' fill='none' stroke='%23e01b24' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+  @font-face{
+    font-family:'Anton';
+    src:url('assets/fonts/anton-latin.woff2') format('woff2');
+    font-weight:400;font-style:normal;font-display:swap;
+  }
+  @font-face{
+    font-family:'Kufi';
+    src:url('assets/fonts/kufi-arabic.woff2') format('woff2');
+    font-weight:100 900;font-display:swap;
+    unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
+  }
+  @font-face{
+    font-family:'Kufi';
+    src:url('assets/fonts/kufi-latin.woff2') format('woff2');
+    font-weight:100 900;font-display:swap;
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2074,U+20AC,U+2122,U+2212;
+  }
+
+  :root{
+    --ink:#050506;
+    --ink-2:#09090b;
+    --grey:#0f0f12;
+    --line:#212126;
+    --paper:#f4f2ee;
+    --muted:#8d8d95;
+    --dim:#4e4e56;
+    --red:#e01b24;
+    --display:'Anton','Kufi',Impact,'Arial Narrow',sans-serif;
+    --body:'Kufi',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Roboto Mono',monospace;
+    --pad:20px;
+    --max:1400px;
+    --pill:999px;
+  }
+  @media(min-width:900px){:root{--pad:46px}}
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--ink);color:var(--paper);
+    font-family:var(--body);font-size:16px;line-height:1.7;
+    overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  }
+  img{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  h1,h2,h3,p,figure{margin:0}
+  ::selection{background:var(--red);color:#fff}
+
+  .grain{
+    position:fixed;inset:0;z-index:94;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap{width:100%;max-width:var(--max);margin-inline:auto;padding-inline:var(--pad)}
+  .label{
+    font-family:var(--mono);font-size:10.5px;font-weight:400;
+    letter-spacing:.24em;text-transform:uppercase;color:var(--muted);line-height:1.6;
+  }
+  .sl{color:var(--red);padding:0 .55em;font-style:normal}
+  .dash{display:inline-block;width:26px;height:1px;background:var(--red);vertical-align:middle;margin-inline-end:10px}
+
+  /* ---------- nav ---------- */
+  .nav{
+    position:sticky;top:0;z-index:90;
+    background:rgba(5,5,6,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .nav-in{display:flex;align-items:center;justify-content:space-between;gap:14px;height:62px}
+  .brand{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;white-space:nowrap}
+  .brand i{width:7px;height:7px;background:var(--red);display:block;flex:0 0 7px;border-radius:50%}
+  .nav-links{display:none;gap:24px;align-items:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#c8c5bf}
+  .nav-links a{position:relative}
+  .nav-links a:hover{color:#fff}
+  .nav-links a:hover::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:var(--red)}
+  @media(min-width:820px){.nav-links{display:flex}}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:var(--pill);
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
+    cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease;
+    white-space:nowrap;
+  }
+  .btn-red{background:var(--red);color:#fff}
+  .btn-red:hover{background:#f22b34}
+  .btn-line{border-color:rgba(255,255,255,.3);color:var(--paper);background:transparent}
+  .btn-line:hover{border-color:#fff;background:rgba(255,255,255,.06)}
+  .btn .tri{font-size:8px;line-height:1}
+  .btn:active{transform:translateY(1px)}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;overflow:hidden;background:var(--ink);border-bottom:1px solid var(--line)}
+  .hero-bg{
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(90% 70% at 88% -6%,rgba(224,27,36,.12),transparent 60%),
+      radial-gradient(70% 60% at 0% 100%,rgba(255,255,255,.045),transparent 65%);
+  }
+  .hero-photo{
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    background-size:cover;background-position:50% 30%;
+    filter:blur(26px) saturate(.85);opacity:.32;
+  }
+  .hero-grid{position:relative;z-index:2;display:grid;grid-template-columns:1fr;gap:0}
+  .hero-text{padding-block:clamp(38px,8vw,70px)}
+  .eyebrow{display:flex;align-items:center;gap:0}
+  h1.name{
+    font-family:var(--display);font-weight:400;
+    font-size:clamp(64px,20vw,190px);line-height:.82;letter-spacing:-.012em;
+    margin-top:18px;text-transform:uppercase;
+  }
+  h1.name .solid{display:block;color:var(--paper)}
+  h1.name .outline{
+    display:block;color:transparent;
+    -webkit-text-stroke:1.4px var(--paper);
+  }
+  @supports not ((-webkit-text-stroke:1px #fff) or (text-stroke:1px #fff)){
+    h1.name .outline{color:var(--paper);opacity:.45}
+  }
+  h1.name .outline .dot{
+    -webkit-text-stroke:0;color:var(--red);display:inline-block;
+  }
+  @media(min-width:900px){h1.name .outline{-webkit-text-stroke:2px var(--paper)}}
+
+  .hero-copy{
+    margin-top:clamp(20px,3.5vw,30px);max-width:46ch;color:#c6c3bd;
+    font-size:clamp(14px,3.7vw,16.5px);line-height:1.85;
+  }
+  .hero-copy b{color:#fff;font-weight:700}
+  .hero-ar{
+    margin-top:14px;font-family:'Kufi',sans-serif;font-weight:700;
+    font-size:clamp(13px,3.4vw,15px);color:#9a978f;direction:rtl;text-align:left;
+  }
+  .hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .hero-meta{margin-top:26px}
+
+  /* collage of real work frames */
+  .collage{display:none}
+  @media(min-width:900px){
+    .hero-grid{grid-template-columns:1.06fr .94fr;min-height:clamp(560px, calc(100vh - 62px), 900px);align-items:center}
+    .hero-text{padding-block:64px}
+    h1.name{font-size:clamp(96px,11.4vw,196px)}
+    .collage{display:block;position:relative;height:100%;min-height:640px}
+    .collage img{
+      position:absolute;width:47%;aspect-ratio:16/9;object-fit:cover;
+      border:1px solid rgba(255,255,255,.09);
+      box-shadow:0 24px 60px rgba(0,0,0,.55);
+      opacity:.96;
+    }
+    .collage img:nth-child(1){top:4%;left:2%;transform:rotate(-3.2deg)}
+    .collage img:nth-child(2){top:20%;left:44%;transform:rotate(2.4deg);width:50%}
+    .collage img:nth-child(3){top:38%;left:0%;transform:rotate(1.6deg)}
+    .collage img:nth-child(4){top:54%;left:42%;transform:rotate(-2.2deg);width:50%}
+    .collage img:nth-child(5){top:71%;left:6%;transform:rotate(2.8deg)}
+    .collage img:nth-child(6){top:85%;left:47%;transform:rotate(-1.4deg);width:46%}
+    .collage::after{
+      content:"";position:absolute;inset:0;pointer-events:none;
+      background:radial-gradient(70% 60% at 40% 40%,rgba(5,5,6,0) 40%,rgba(5,5,6,.92) 100%);
+    }
+  }
+
+  /* ---------- thumbnail marquee ---------- */
+  .reel-strip{
+    position:relative;z-index:3;overflow:hidden;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    background:#070709;padding:14px 0;
+  }
+  .reel-strip .track{display:flex;width:max-content;gap:12px;animation:slide 46s linear infinite}
+  .reel-strip:hover .track{animation-play-state:paused}
+  .strip-card{
+    position:relative;width:208px;flex:0 0 208px;border:1px solid rgba(255,255,255,.09);
+    background:#000;overflow:hidden;
+  }
+  .strip-card img{width:100%;aspect-ratio:16/9;object-fit:cover;opacity:.82;transition:opacity .25s ease}
+  .strip-card:hover img{opacity:1}
+  .strip-card .cap{
+    display:block;padding:6px 8px 7px;font-family:var(--mono);font-size:8.5px;
+    letter-spacing:.16em;text-transform:uppercase;color:#8d8d95;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .strip-card .cap b{color:var(--red);font-weight:400}
+  .strip-card.is-text{display:grid;place-items:center;aspect-ratio:16/9;background:repeating-linear-gradient(135deg,rgba(255,255,255,.03) 0 1px,transparent 1px 12px),#0d0d10}
+  .strip-card.is-text span{font-family:var(--display);font-size:20px;color:#2a2a31;letter-spacing:.02em}
+  @keyframes slide{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+  @media(prefers-reduced-motion:reduce){.reel-strip .track{animation:none}}
+
+  /* ---------- sections ---------- */
+  .sec{padding-block:clamp(66px,11vw,150px)}
+  .sec-head{display:flex;flex-direction:column;gap:14px;margin-bottom:clamp(26px,4.5vw,58px)}
+  .display{
+    font-family:var(--display);font-weight:400;text-transform:uppercase;
+    font-size:clamp(40px,9vw,104px);line-height:.92;letter-spacing:-.008em;
+  }
+  .display .out{color:transparent;-webkit-text-stroke:1.2px var(--paper)}
+  .display .red{color:var(--red)}
+  @media(min-width:900px){.display .out{-webkit-text-stroke:1.6px var(--paper)}}
+
+  /* ---------- work ---------- */
+  .work-grid{display:grid;grid-template-columns:1fr;gap:clamp(30px,5vw,58px) clamp(20px,3vw,36px)}
+  @media(min-width:820px){.work-grid{grid-template-columns:repeat(2,1fr)}}
+  .w-card{display:block}
+  .w-media{
+    position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;
+    border:1px solid rgba(255,255,255,.08);
+  }
+  .w-media img{width:100%;height:100%;object-fit:cover;opacity:.9;transition:opacity .3s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+  .w-card:hover .w-media img{opacity:1;transform:scale(1.03)}
+  .w-media::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(0,0,0,.04) 0%,rgba(0,0,0,.45) 100%);
+    transition:opacity .3s ease;
+  }
+  .w-card:hover .w-media::after{opacity:.5}
+  .w-media .play{
+    position:absolute;inset-inline-start:14px;bottom:14px;z-index:2;
+    width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    background:var(--red);color:#fff;font-size:9px;
+  }
+  .w-media.is-text{
+    display:grid;place-items:center;
+    background:
+      repeating-linear-gradient(135deg,rgba(255,255,255,.022) 0 1px,transparent 1px 14px),
+      linear-gradient(150deg,#121216 0%,#07070a 100%);
+  }
+  .w-glyph{position:relative;z-index:2;text-align:center;padding:0 20px}
+  .w-glyph .big{
+    font-family:var(--display);font-size:clamp(34px,7vw,62px);line-height:.9;
+    letter-spacing:.01em;color:#282830;
+  }
+  .w-glyph .slash{width:2px;height:26px;background:var(--red);margin:12px auto}
+  .w-glyph .sub{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:#6d6d75}
+
+  .w-cap{display:block;padding-top:12px;border-top:1px solid rgba(255,255,255,.07);margin-top:14px;text-align:left}
+  .w-idx{display:block;color:var(--dim);margin-bottom:7px}
+  .w-title{
+    font-family:'Kufi',var(--display),sans-serif;font-weight:700;
+    font-size:clamp(15px,1.85vw,19px);line-height:1.5;color:#f4f2ee;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .w-title.lat{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(17px,2vw,22px);line-height:1.25;letter-spacing:.01em}
+  .w-title[dir="rtl"]{text-align:left}
+  .w-meta{text-align:left}
+  .w-meta{margin-top:8px;font-size:9.5px}
+  .w-meta .src{color:#a9a6a0;letter-spacing:.12em}
+
+  /* ---------- showreel ---------- */
+  .reel-sec{background:var(--ink-2);border-block:1px solid var(--line)}
+  .reel-frame{
+    position:relative;aspect-ratio:16/9;width:100%;background:#000;overflow:hidden;
+    border:1px solid rgba(255,255,255,.09);
+  }
+  .reel-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .reel-empty{
+    position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;
+    background:
+      repeating-linear-gradient(135deg,rgba(255,255,255,.02) 0 1px,transparent 1px 14px),
+      radial-gradient(120% 90% at 50% 0%,#131317 0%,#07070a 72%);
+  }
+  .reel-empty .k{font-family:var(--display);font-size:clamp(26px,6vw,56px);line-height:.95;color:#2b2b33;letter-spacing:.02em;text-transform:uppercase}
+  .reel-empty .t{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#6d6d75;max-width:34ch;line-height:1.9}
+  .reel-empty .rule{width:46px;height:1px;background:var(--red)}
+
+  /* ---------- about ---------- */
+  .about-grid{display:grid;grid-template-columns:1fr;gap:22px}
+  @media(min-width:900px){.about-grid{grid-template-columns:280px 1fr;gap:64px;align-items:start}}
+  .statement{
+    font-family:var(--display);font-weight:400;text-transform:uppercase;
+    font-size:clamp(28px,5.2vw,58px);line-height:1.02;letter-spacing:-.004em;
+  }
+  .statement .out{color:transparent;-webkit-text-stroke:1px var(--paper)}
+  .statement .red{color:var(--red)}
+  .about-body{margin-top:28px;max-width:62ch;color:#b6b3ad;font-size:15px;line-height:1.95}
+  .about-body p+p{margin-top:14px}
+  .about-body strong{color:#f4f2ee;font-weight:700}
+  .about-side{margin-top:34px;display:grid;gap:14px}
+  .about-photo{width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid rgba(255,255,255,.09);filter:grayscale(.15)}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+  .tags span{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;
+    color:#a9a6a0;border:1px solid var(--line);padding:6px 12px;border-radius:var(--pill);
+  }
+
+  /* ---------- services ---------- */
+  .svc-strip{overflow:hidden;border-block:1px solid var(--line);padding:12px 0;margin-bottom:clamp(26px,4vw,46px);background:#070709}
+  .svc-strip .track{display:flex;width:max-content;animation:slide 40s linear infinite}
+  .svc-strip .track span{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;
+    color:#c6c3bd;padding:0 20px;white-space:nowrap;
+  }
+  .svc-strip .track .sl{padding:0}
+  @media(prefers-reduced-motion:reduce){.svc-strip .track{animation:none}}
+
+  .svc{border-top:1px solid var(--line)}
+  .svc-row{
+    display:grid;grid-template-columns:34px 1fr;gap:6px 14px;align-items:baseline;
+    padding:22px 0;border-bottom:1px solid var(--line);
+  }
+  .svc-n{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--red);padding-top:6px}
+  .svc-name{font-family:var(--display);font-size:clamp(21px,3.2vw,32px);line-height:1.08;letter-spacing:.01em;text-transform:uppercase}
+  .svc-desc{grid-column:2;color:var(--muted);font-size:13.5px;line-height:1.8;margin-top:6px}
+  @media(min-width:820px){
+    .svc-row{grid-template-columns:48px 1fr 1fr;gap:14px 26px}
+    .svc-desc{grid-column:3;margin-top:3px}
+  }
+
+  /* ---------- contact ---------- */
+  .contact{
+    position:relative;overflow:hidden;
+    background:
+      radial-gradient(80% 70% at 88% 0%,rgba(224,27,36,.13),transparent 62%),
+      linear-gradient(180deg,#0a0a0c,#050506);
+    border-top:1px solid var(--line);
+  }
+  .contact .display{font-size:clamp(42px,10.5vw,124px)}
+  .phone{
+    display:inline-block;margin-top:clamp(22px,4vw,36px);
+    font-family:var(--display);font-size:clamp(26px,7vw,54px);line-height:1;
+    letter-spacing:.02em;direction:ltr;
+  }
+  .phone:hover{color:var(--red)}
+  .contact-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .contact-note{margin-top:30px}
+
+  footer{border-top:1px solid var(--line);background:#040405;padding-block:22px}
+  .foot{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#5f5f67}
+  .foot a{color:#9a9aa2}
+  .foot a:hover{color:#fff}
+
+  /* floating whatsapp */
+  .fab{
+    position:fixed;inset-inline-end:16px;bottom:16px;z-index:93;
+    width:54px;height:54px;border-radius:50%;
+    display:grid;place-items:center;background:var(--red);color:#fff;
+    box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.14);
+    transition:transform .18s ease,background .18s ease;
+  }
+  .fab:hover{background:#f22b34;transform:translateY(-2px)}
+  .fab svg{width:26px;height:26px;fill:currentColor}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .w-media img{transition:none}
+  }
+  /* ---------- inline player ---------- */
+  .w-media{position:relative}
+  .w-media.is-playing{background:#000}
+  .w-media.is-video{aspect-ratio:auto;height:auto;display:flex;align-items:center;justify-content:center}
+  .w-media.is-video video{display:block;width:auto;height:auto;max-width:100%;max-height:620px;background:#000}
+  .w-media.is-yt{aspect-ratio:16/9;background:#000}
+  .w-media.is-yt iframe{position:absolute;inset:0;width:100%;height:100%;min-width:100%;min-height:100%;border:0;background:#000;display:block}
+  .w-media .card-x{position:absolute;top:8px;right:8px;z-index:3;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(8,8,10,.82);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center}
+  .w-media .card-x:hover{background:var(--red);border-color:var(--red)}
+  @media (max-width:560px){ .w-media.is-video video{max-height:70vh} }
+  body.is-playing .fab{display:none}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><i></i>Ahmed Samir</a>
+    <nav class="nav-links">
+      <a href="#work">Work</a>
+      <a href="#showreel">Showreel</a>
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+    </nav>
+    <a class="btn btn-red" href="https://wa.me/201111654398" target="_blank" rel="noopener"><span class="tri">▶</span>Let's talk</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ================= HERO ================= -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-photo" id="heroPhoto" aria-hidden="true"></div>
+
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <p class="eyebrow label"><span class="dash"></span>Montage editor · Cairo</p>
+        <h1 class="name">
+          <span class="solid">Ahmed</span>
+          <span class="outline">Samir<span class="dot">.</span></span>
+        </h1>
+        <p class="hero-copy">
+          I cut to the voice. <b>The story follows the line</b>, the footage proves it,
+          and the motion type stays off the face. News reports, packages and vertical reels,
+          from the first pass to the export.
+        </p>
+        <p class="hero-ar">أحمد سمير — مونتير فيديو</p>
+        <div class="hero-cta">
+          <a class="btn btn-red" href="#work">View work</a>
+          <a class="btn btn-line" href="#contact">Let's talk</a>
+        </div>
+        <p class="label hero-meta">Cairo, Egypt<span class="sl">/</span>Remote<span class="sl">/</span>Arabic &amp; English</p>
+      </div>
+
+      <div class="collage" id="collage" aria-hidden="true"></div>
+    </div>
+
+    <div class="reel-strip" id="strip" aria-label="Selected work"></div>
+  </section>
+
+  <!-- ================= WORK ================= -->
+  <section class="sec" id="work">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="label">01<span class="sl">/</span>Selected work</p>
+        <h2 class="display">Selected<br><span class="out">work</span><span class="red">.</span></h2>
+      </div>
+      <div class="work-grid" id="grid"></div>
+      <noscript>
+        <p style="color:#8d8d95;font-size:14px">This page needs JavaScript to read the work list from videos.js.</p>
+      </noscript>
+    </div>
+  </section>
+
+  <!-- ================= SHOWREEL ================= -->
+  <section class="sec reel-sec" id="showreel">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="label">02<span class="sl">/</span>Showreel</p>
+        <h2 class="display">One <span class="out">minute</span><span class="red">.</span></h2>
+      </div>
+      <div class="reel-frame" id="reelSlot">
+        <div class="reel-empty">
+          <span class="k">Reel coming</span>
+          <span class="rule"></span>
+          <span class="t">Slot reserved — add the link to videos.js, field <b>showreel</b></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section class="sec" id="about">
+    <div class="wrap about-grid">
+      <p class="label">03<span class="sl">/</span>About</p>
+      <div>
+        <h2 class="statement reveal">The edit starts<br><span class="out">with the voice</span><span class="red">.</span></h2>
+        <div class="about-body">
+          <p>
+            I'm a montage editor in Cairo. I cut news reports, long-form packages and short
+            vertical reels, from the first pass to the export that goes on air.
+          </p>
+          <p>
+            <strong>How I work:</strong> I listen to the audio first and mark the cuts, then pull the
+            footage that proves each line, then add motion type that says exactly what the voice says.
+            Nothing sits over the face, nothing pulls the eye off the sentence. A light sound design
+            runs underneath, and the rhythm is set on the word, not on the beat.
+          </p>
+          <p>
+            I deliver on deadline, and I keep revising on your notes until the cut is right.
+          </p>
+        </div>
+        <div class="about-side" id="aboutPhoto"></div>
+        <div class="tags">
+          <span>Arabic &amp; English</span><span>Newsroom pace</span><span>9:16 &amp; 16:9</span><span>Archive footage</span><span>Motion type</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SERVICES ================= -->
+  <section class="sec" id="services">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="label">04<span class="sl">/</span>What I do</p>
+        <h2 class="display">Services<span class="red">.</span></h2>
+      </div>
+    </div>
+    <div class="svc-strip" aria-hidden="true">
+      <div class="track">
+        <span>News editing</span><span class="sl">/</span><span>Reports &amp; packages</span><span class="sl">/</span><span>Reels</span><span class="sl">/</span><span>Motion type</span><span class="sl">/</span><span>Sound design</span><span class="sl">/</span><span>Subtitles</span><span class="sl">/</span>
+        <span>News editing</span><span class="sl">/</span><span>Reports &amp; packages</span><span class="sl">/</span><span>Reels</span><span class="sl">/</span><span>Motion type</span><span class="sl">/</span><span>Sound design</span><span class="sl">/</span><span>Subtitles</span><span class="sl">/</span>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="svc">
+        <div class="svc-row">
+          <span class="svc-n">01</span>
+          <span class="svc-name">News &amp; report editing</span>
+          <span class="svc-desc">Cut to the voice, archive footage, motion type, export ready for air.</span>
+        </div>
+        <div class="svc-row">
+          <span class="svc-n">02</span>
+          <span class="svc-name">Reels &amp; social</span>
+          <span class="svc-desc">9:16 cuts, fast rhythm, burned-in subtitles, sized for each platform.</span>
+        </div>
+        <div class="svc-row">
+          <span class="svc-n">03</span>
+          <span class="svc-name">Motion type &amp; graphics</span>
+          <span class="svc-desc">Cards, numbers and titles that move on the rhythm, not text parked on a background.</span>
+        </div>
+        <div class="svc-row">
+          <span class="svc-n">04</span>
+          <span class="svc-name">Sound design</span>
+          <span class="svc-desc">Music and effects under the voice, hitting the cuts and staying below the line.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CONTACT ================= -->
+  <section class="sec contact" id="contact">
+    <div class="wrap">
+      <p class="label">05<span class="sl">/</span>Contact</p>
+      <h2 class="display" style="margin-top:16px">Let's cut<br><span class="out">something</span><span class="red">.</span></h2>
+      <a class="phone" href="tel:+201111654398">+20 111 165 4398</a>
+      <div class="contact-cta">
+        <a class="btn btn-red" href="https://wa.me/201111654398" target="_blank" rel="noopener"><span class="tri">▶</span>WhatsApp me</a>
+        <a class="btn btn-line" href="tel:+201111654398">Call</a>
+      </div>
+      <p class="label contact-note">Remote<span class="sl">/</span>Cairo, Egypt<span class="sl">/</span>Send the footage or a link</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>© <span id="year">2026</span> Ahmed Samir</span>
+    <span>Montage editor<span class="sl">/</span>Cairo</span>
+    <a href="add.html">Add a video</a>
+  </div>
+</footer>
+
+<a class="fab" href="https://wa.me/201111654398" target="_blank" rel="noopener" aria-label="WhatsApp Ahmed Samir">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.7 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6.1-.1.3-.4.5-.6.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.1-.7-1.6-.9-2.2-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 1.9 3 4.6 4.1 2.3.9 2.7.7 3.2.7.5 0 1.6-.6 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.2-.2-.5-.3zM12 2C6.5 2 2 6.5 2 12c0 1.8.5 3.4 1.3 4.9L2 22l5.3-1.3c1.4.8 3 1.2 4.7 1.2 5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg>
+</a>
+
+<script src="videos.js"></script>
+<script>
+(function(){
+  var P = window.PORTFOLIO || {};
+  var data = Array.isArray(P.videos) ? P.videos : [];
+  var grid = document.getElementById('grid');
+  var hasArabic = function(s){ return /[\u0600-\u06FF]/.test(s || ''); };
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+
+  /* ---------- inline player ---------- */
+  function ytId(url){ var m = String(url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; }
+  function kindOf(url){ if (!url) return 'link'; if (ytId(url)) return 'yt'; if (/\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(url)) return 'video'; return 'link'; }
+
+  function stopCard(media){
+    var vid = media.querySelector('video');
+    if (vid) { try { vid.pause(); } catch(e){} }
+    if (media.getAttribute('data-poster-html')) media.innerHTML = media.getAttribute('data-poster-html');
+    media.classList.remove('is-playing','is-video','is-yt');
+    media.removeAttribute('data-playing');
+    if (!document.querySelector('.w-media.is-playing')) document.body.classList.remove('is-playing');
+  }
+
+  function playInCard(media, v){
+    if (!media) return;
+    if (media.getAttribute('data-playing') === '1') return;
+    var k = kindOf(v.url);
+    if (k === 'link') return;
+    if (!media.getAttribute('data-poster-html')) media.setAttribute('data-poster-html', media.innerHTML);
+    media.innerHTML = '';
+    media.classList.add('is-playing');
+    if (k === 'video') {
+      media.classList.add('is-video');
+      var vid = document.createElement('video');
+      vid.src = v.url;
+      vid.controls = true;
+      vid.autoplay = true;
+      vid.playsInline = true;
+      vid.setAttribute('playsinline','');
+      vid.setAttribute('webkit-playsinline','');
+      vid.setAttribute('preload','metadata');
+      if (v.thumb) vid.poster = v.thumb;
+      media.appendChild(vid);
+    } else {
+      media.classList.add('is-yt');
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + ytId(v.url) + '?autoplay=1&rel=0&playsinline=1';
+      f.title = v.title || 'Video';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.setAttribute('allowfullscreen','');
+      f.setAttribute('width','100%');
+      f.setAttribute('height','100%');
+      f.style.width = '100%';
+      f.style.height = '100%';
+      media.appendChild(f);
+      requestAnimationFrame(function(){ window.dispatchEvent(new Event('resize')); });
+    }
+    var x = document.createElement('button');
+    x.className = 'card-x';
+    x.type = 'button';
+    x.setAttribute('aria-label','Close video');
+    x.textContent = '\u2715';
+    x.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopPropagation(); stopCard(media); });
+    media.appendChild(x);
+    media.setAttribute('data-playing','1');
+    document.body.classList.add('is-playing');
+  }
+
+  /* ---------- hero collage (real frames) ---------- */
+  var collage = document.getElementById('collage');
+  var withThumb = data.filter(function(v){ return v.thumb; }).slice(0, 6);
+  withThumb.forEach(function(v){
+    var im = document.createElement('img');
+    im.src = v.thumb;
+    im.alt = '';
+    im.loading = 'eager';
+    collage.appendChild(im);
+  });
+
+  /* ---------- portrait ---------- */
+  var portrait = (P.portrait || '').trim();
+  if (portrait) {
+    var hp = document.getElementById('heroPhoto');
+    hp.style.backgroundImage = 'url("' + portrait + '")';
+    var holder = document.getElementById('aboutPhoto');
+    var pim = document.createElement('img');
+    pim.className = 'about-photo';
+    pim.src = portrait;
+    pim.alt = 'Ahmed Samir';
+    pim.loading = 'lazy';
+    holder.appendChild(pim);
+  }
+
+  var gridCards = [];
+
+  /* ---------- thumbnail marquee ---------- */
+  var strip = document.getElementById('strip');
+  function stripCard(v){
+    var a = document.createElement('a');
+    a.className = 'strip-card' + (v.thumb ? '' : ' is-text');
+    a.href = v.url || '#';
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.addEventListener('click', function(ev){
+      if (kindOf(v.url) === 'link') return;
+      ev.preventDefault();
+      var c = gridCards[data.indexOf(v)];
+      if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); playInCard(c.querySelector('.w-media'), v); }
+    });
+    if (v.thumb) {
+      var im = document.createElement('img');
+      im.src = v.thumb;
+      im.alt = '';
+      im.loading = 'lazy';
+      a.appendChild(im);
+    } else {
+      var sp = document.createElement('span');
+      sp.textContent = v.tag || 'VIDEO';
+      a.appendChild(sp);
+    }
+    var cap = document.createElement('span');
+    cap.className = 'cap';
+    var b = document.createElement('b');
+    b.textContent = (v.tag || 'VIDEO');
+    cap.appendChild(b);
+    if (v.source) cap.appendChild(document.createTextNode(' — ' + v.source));
+    a.appendChild(cap);
+    return a;
+  }
+  var track = document.createElement('div');
+  track.className = 'track';
+  var set = data.slice(0, 10);
+  set.forEach(function(v){ track.appendChild(stripCard(v)); });
+  set.forEach(function(v){ track.appendChild(stripCard(v)); });
+  strip.appendChild(track);
+
+  /* ---------- work grid ---------- */
+  data.forEach(function(v, i){
+    var a = document.createElement('a');
+    a.className = 'w-card reveal';
+    a.href = v.url || '#';
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.addEventListener('click', function(ev){
+      var media = a.querySelector('.w-media');
+      if (media && media.getAttribute('data-playing') === '1') { ev.preventDefault(); return; }
+      if (kindOf(v.url) === 'link') return;
+      ev.preventDefault();
+      playInCard(media, v);
+    });
+
+    var media = document.createElement('div');
+    media.className = 'w-media';
+
+    if (v.thumb) {
+      var img = document.createElement('img');
+      img.src = v.thumb;
+      img.alt = v.title || '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.onerror = function(){ img.remove(); media.classList.add('is-text'); media.appendChild(glyph(v)); };
+      media.appendChild(img);
+    } else {
+      media.classList.add('is-text');
+      media.appendChild(glyph(v));
+    }
+
+    var play = document.createElement('span');
+    play.className = 'play';
+    play.setAttribute('aria-hidden','true');
+    play.textContent = '▶';
+    media.appendChild(play);
+
+    var cap = document.createElement('div');
+    cap.className = 'w-cap';
+    var idx = document.createElement('span');
+    idx.className = 'w-idx label';
+    idx.textContent = pad(i + 1);
+
+    var box = document.createElement('div');
+    var h = document.createElement('h3');
+    h.className = 'w-title' + (hasArabic(v.title) ? '' : ' lat');
+    h.textContent = v.title || 'Untitled';
+    if (hasArabic(v.title)) h.setAttribute('dir','rtl');
+
+    var meta = document.createElement('p');
+    meta.className = 'w-meta label';
+    var tag = document.createElement('span');
+    tag.textContent = v.tag || 'VIDEO';
+    meta.appendChild(tag);
+    if (v.source) {
+      var s1 = document.createElement('span'); s1.className = 'sl'; s1.textContent = '/';
+      var s2 = document.createElement('span'); s2.className = 'src'; s2.textContent = v.source;
+      meta.appendChild(s1); meta.appendChild(s2);
+    }
+    box.appendChild(h); box.appendChild(meta);
+    cap.appendChild(idx); cap.appendChild(box);
+
+    a.appendChild(media); a.appendChild(cap);
+    grid.appendChild(a);
+    gridCards.push(a);
+  });
+
+  function glyph(v){
+    var g = document.createElement('div');
+    g.className = 'w-glyph';
+    var big = document.createElement('div'); big.className = 'big'; big.textContent = v.tag || 'VIDEO';
+    var sl = document.createElement('div'); sl.className = 'slash';
+    var sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = v.source || 'Ahmed Samir';
+    g.appendChild(big); g.appendChild(sl); g.appendChild(sub);
+    return g;
+  }
+
+  /* ---------- showreel ---------- */
+  var slot = document.getElementById('reelSlot');
+  var reel = (P.showreel || '').trim();
+  if (slot && reel) {
+    var m = String(reel).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
+    slot.innerHTML = '';
+    if (m) {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube.com/embed/' + m[1] + '?rel=0';
+      f.title = 'Showreel — Ahmed Samir';
+      f.loading = 'lazy';
+      f.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture';
+      f.allowFullscreen = true;
+      slot.appendChild(f);
+    } else {
+      var l = document.createElement('a');
+      l.className = 'btn btn-red';
+      l.href = reel; l.target = '_blank'; l.rel = 'noopener';
+      l.textContent = 'Watch the reel';
+      l.style.position = 'absolute'; l.style.left = '50%'; l.style.top = '50%';
+      l.style.transform = 'translate(-50%,-50%)';
+      slot.appendChild(l);
+    }
+  }
+
+  /* ---------- reveal ---------- */
+  var items = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 });
+    items.forEach(function(el, i){
+      el.style.transitionDelay = Math.min(i % 4, 3) * 70 + 'ms';
+      io.observe(el);
+    });
+  } else {
+    items.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+})();
+</script>
+</body>
+</html>
